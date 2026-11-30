@@ -1,4 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 
 # ---------- Auth ----------
@@ -15,3 +17,43 @@ class TokenOut(BaseModel):
 class StaffOut(BaseModel):
     id: int
     email: str
+
+
+# ---------- Products ----------
+# strict=True: 12.5 or "12" is rejected instead of silently converted.
+Sen = Annotated[int, Field(strict=True, gt=0, le=100_000_000)]
+NonNegInt = Annotated[int, Field(strict=True, ge=0, le=1_000_000)]
+Sku = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+
+
+class ProductCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sku: Sku
+    name: Name
+    price_sen: Sen
+    stock: NonNegInt = 0
+    low_stock_threshold: NonNegInt = 5
+
+
+class ProductUpdate(BaseModel):
+    # No `stock` here: stock only changes through /adjust (with a reason) or orders.
+    model_config = ConfigDict(extra="forbid")
+    name: Name | None = None
+    price_sen: Sen | None = None
+    low_stock_threshold: NonNegInt | None = None
+
+
+class ProductPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    sku: str
+    name: str
+    price_sen: int
+    stock: int
+
+
+class ProductAdmin(ProductPublic):
+    low_stock_threshold: int
+    is_active: bool
+    is_low_stock: bool

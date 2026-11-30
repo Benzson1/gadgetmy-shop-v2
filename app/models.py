@@ -48,6 +48,10 @@ class Product(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
+    @property
+    def is_low_stock(self) -> bool:
+        return self.stock <= self.low_stock_threshold
+
 
 class Order(Base):
     __tablename__ = "orders"
