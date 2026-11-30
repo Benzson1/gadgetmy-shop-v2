@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -68,6 +68,8 @@ class Order(Base):
     total_sen: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
+    items: Mapped[list["OrderItem"]] = relationship(lazy="selectin", order_by="OrderItem.id")
+
 
 class OrderItem(Base):
     __tablename__ = "order_items"
@@ -80,7 +82,14 @@ class OrderItem(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
     quantity: Mapped[int] = mapped_column(Integer)
+    # Price copied at checkout, so later price edits don't change old orders.
     unit_price_sen: Mapped[int] = mapped_column(Integer)
+
+    product: Mapped["Product"] = relationship(lazy="selectin")
+
+    @property
+    def product_name(self) -> str:
+        return self.product.name
 
 
 class StockMovement(Base):

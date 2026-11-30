@@ -2,8 +2,9 @@ import os
 import tempfile
 
 # Must be set BEFORE importing the app, so tests never touch the dev DB.
+# CI also sets TEST_DATABASE_URL to a throwaway Postgres to test the production DB engine.
 _tmp_dir = tempfile.mkdtemp(prefix="gadgetmy-test-")
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_dir}/test.db"
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{_tmp_dir}/test.db"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
