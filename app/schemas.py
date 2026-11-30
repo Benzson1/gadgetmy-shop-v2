@@ -1,7 +1,20 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StringConstraints,
+    model_validator,
+)
+
+# SQLite returns naive datetimes; we always store UTC, so mark them as UTC in API output.
+UTCDatetime = Annotated[
+    datetime, AfterValidator(lambda d: d if d.tzinfo else d.replace(tzinfo=timezone.utc))
+]
 
 
 # ---------- Auth ----------
@@ -73,7 +86,7 @@ class MovementOut(BaseModel):
     reason: str
     staff_email: str | None
     order_id: int | None
-    created_at: datetime
+    created_at: UTCDatetime
 
 
 # ---------- Orders ----------
@@ -111,7 +124,7 @@ class OrderOut(BaseModel):
     email: str
     status: str
     total_sen: int
-    created_at: datetime
+    created_at: UTCDatetime
     items: list[OrderItemOut]
 
 

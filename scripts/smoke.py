@@ -74,6 +74,52 @@ def main() -> None:
     r = c.get(f"/api/products/{pid}/movements", headers=h)
     check("movements has 2 rows", r.status_code == 200 and len(r.json()) == 2, r.text)
 
+    # --- #5 checkout (stock is 8 now) ---
+    def buy(qty, email="smoke@example.com"):
+        return c.post("/api/orders", json={"email": email, "items": [{"product_id": pid, "quantity": qty}]})
+
+    r = buy(1, email="bad-email")
+    check("checkout bad email -> 422", r.status_code == 422, r.text)
+    r = buy(9)
+    check("checkout more than stock -> 409", r.status_code == 409, r.text)
+    r = buy(2)
+    check("checkout 2 -> 201 pending", r.status_code == 201 and r.json()["status"] == "pending", r.text)
+    order_a = r.json()["id"]
+    r = buy(1)
+    order_b = r.json()["id"]
+    r = c.get("/api/products", params={"q": sku})
+    check("stock after 2 orders = 5", r.json()[0]["stock"] == 5, r.text)
+
+    # --- #6 status / cancel / dashboard ---
+    st = lambda oid, s: c.post(f"/api/orders/{oid}/status", json={"status": s}, headers=h)  # noqa: E731
+    check("pending -> shipped -> 409", st(order_a, "shipped").status_code == 409)
+    check("pending -> paid -> 200", st(order_a, "paid").status_code == 200)
+    check("paid -> shipped -> 200", st(order_a, "shipped").status_code == 200)
+    r = c.post(f"/api/orders/{order_a}/cancel", headers=h)
+    check("cancel shipped -> 409", r.status_code == 409, r.text)
+    r = c.post(f"/api/orders/{order_b}/cancel", headers=h)
+    check("cancel pending -> 200", r.status_code == 200, r.text)
+    r = c.post(f"/api/orders/{order_b}/cancel", headers=h)
+    check("cancel twice -> 409", r.status_code == 409, r.text)
+    r = c.get("/api/products", params={"q": sku})
+    check("stock restored to 6", r.json()[0]["stock"] == 6, r.text)
+    r = c.get("/api/dashboard", headers=h)
+    check(
+        "dashboard -> 200 with numbers",
+        r.status_code == 200 and r.json()["orders_today"] >= 2,
+        r.text,
+    )
+    check("dashboard without token -> 401", c.get("/api/dashboard").status_code == 401)
+
+    # --- #7 pages ---
+    for page in ("/", "/admin"):
+        r = c.get(page)
+        check(
+            f"GET {page} -> 200 with CSP",
+            r.status_code == 200 and "default-src 'self'" in r.headers.get("content-security-policy", ""),
+            str(r.status_code),
+        )
+
     # --- cleanup ---
     r = c.post(f"/api/products/{pid}/deactivate", headers=h)
     check("deactivate -> 200", r.status_code == 200, r.text)

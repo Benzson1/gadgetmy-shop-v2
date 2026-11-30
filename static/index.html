@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GadgetMY — Limited Edition Gadgets</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>GadgetMY</h1>
+    <span class="muted">Limited edition gadgets</span>
+    <span class="spacer"></span>
+    <a href="/admin">Staff login</a>
+  </header>
+  <main class="layout">
+    <section>
+      <div class="row">
+        <input id="search" type="search" placeholder="Search products..." aria-label="Search products">
+      </div>
+      <div id="products-msg"></div>
+      <div id="products" class="grid"></div>
+    </section>
+    <aside class="card">
+      <h2>Cart</h2>
+      <div id="cart-lines"></div>
+      <div id="cart-total" class="total"></div>
+      <form id="checkout-form">
+        <div class="row">
+          <input id="email" type="email" placeholder="you@example.com" required aria-label="Email">
+        </div>
+        <button id="checkout-btn" class="primary" type="submit">Checkout</button>
+      </form>
+      <div id="checkout-msg"></div>
+    </aside>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/store.js"></script>
+</body>
+</html>

@@ -84,13 +84,13 @@
 - [x] Issue #2 员工登入（已 merge）
 - [x] Issue #3 产品管理（已 merge）
 - [x] Issue #4 库存调整 + 变动纪录（已 merge）
-- [ ] Issue #5 结账（不超卖）
-- [ ] Issue #6 订单状态 + 取消 + 仪表板
-- [ ] Issue #7 前端页面 + 部署准备
+- [x] Issue #5 结账（不超卖）（PR #12，待 merge）
+- [x] Issue #6 订单状态 + 取消 + 仪表板（PR #13，待 merge）
+- [x] Issue #7 前端页面 + 部署准备（PR #14，待 merge）
 - [ ] 部署 Render
 - [ ] Debug 训练 1 前端 / 2 后端 / 3 数据库 / 4 服务器
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
 已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后；docs/RULES.md 的 H1–H6 用户接受预设。
-下一步：等用户说「继续」，开始批次 #5–#7（从 main 开 issue-5-checkout）。
+下一步：批次 #5–#7 已开 PR，等用户照顺序 merge（#12→#13→#14）+ 做安全审查（新 session）；之后部署 Render（照 docs/DEPLOY.md 一步步带）。
 自动检查：`scripts/smoke.py`（需要 BASE_URL、STAFF_EMAIL、STAFF_PASSWORD 环境变量）。
