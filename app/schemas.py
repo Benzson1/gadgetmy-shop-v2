@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -57,3 +58,19 @@ class ProductAdmin(ProductPublic):
     low_stock_threshold: int
     is_active: bool
     is_low_stock: bool
+
+
+# ---------- Inventory ----------
+class AdjustIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    delta: Annotated[int, Field(strict=True, ge=-1_000_000, le=1_000_000)]
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
+class MovementOut(BaseModel):
+    id: int
+    delta: int
+    reason: str
+    staff_email: str | None
+    order_id: int | None
+    created_at: datetime

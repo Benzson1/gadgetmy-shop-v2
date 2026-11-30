@@ -81,9 +81,9 @@
 ## 9. 目前进度
 - [x] 第 1 步：venv、git、GitHub repo、CLAUDE.md、7 个 issue
 - [x] Issue #1 项目骨架 + DB + CI（已 merge）
-- [ ] Issue #2 员工登入
-- [ ] Issue #3 产品管理
-- [ ] Issue #4 库存调整 + 变动纪录
+- [x] Issue #2 员工登入（PR #9，待 merge）
+- [x] Issue #3 产品管理（PR #10，待 merge）
+- [x] Issue #4 库存调整 + 变动纪录（PR #11，待 merge）
 - [ ] Issue #5 结账（不超卖）
 - [ ] Issue #6 订单状态 + 取消 + 仪表板
 - [ ] Issue #7 前端页面 + 部署准备
@@ -92,4 +92,5 @@
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
 已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后。
-下一步：正在做批次 #2–#4（叠加分支）。
+下一步：批次 #2–#4 已开 PR，等用户照顺序 merge（#9→#10→#11）+ 回报检查；之后做批次 #5–#7。
+自动检查：`scripts/smoke.py`（需要 BASE_URL、STAFF_EMAIL、STAFF_PASSWORD 环境变量）。
