@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_staff
 from app.db import get_db
 from app.models import Order, OrderItem, Product, Staff, StockMovement
+from app.ratelimit import order_limiter
 from app.schemas import OrderCreate, OrderOut, StatusIn
 
 router = APIRouter(tags=["orders"])
@@ -23,7 +24,12 @@ def _get_order_or_404(db: Session, order_id: int) -> Order:
     return order
 
 
-@router.post("/api/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/api/orders",
+    response_model=OrderOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(order_limiter)],  # stops scripts hoarding limited stock
+)
 def create_order(body: OrderCreate, db: Session = Depends(get_db)):
     ids = [i.product_id for i in body.items]
     if len(set(ids)) != len(ids):
@@ -33,9 +39,12 @@ def create_order(body: OrderCreate, db: Session = Depends(get_db)):
     missing = [pid for pid in ids if pid not in products]
     if missing:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Product {missing[0]} not found")
-    inactive = [products[pid].name for pid in ids if not products[pid].is_active]
+    inactive = [pid for pid in ids if not products[pid].is_active]
     if inactive:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"{inactive[0]} is no longer available")
+        # Id only: don't leak names of hidden products to anyone guessing ids.
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Product {inactive[0]} is no longer available"
+        )
 
     # Price comes from the DB, never from the client.
     order = Order(

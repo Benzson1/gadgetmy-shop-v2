@@ -4,12 +4,13 @@ from sqlalchemy.orm import Session
 from app import auth
 from app.db import get_db
 from app.models import Staff
+from app.ratelimit import login_limiter
 from app.schemas import LoginIn, StaffOut, TokenOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenOut)
+@router.post("/login", response_model=TokenOut, dependencies=[Depends(login_limiter)])
 def login(body: LoginIn, db: Session = Depends(get_db)):
     staff = auth.authenticate(db, body.email, body.password)
     if staff is None:
