@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
@@ -113,3 +113,13 @@ class OrderOut(BaseModel):
     total_sen: int
     created_at: datetime
     items: list[OrderItemOut]
+
+
+class StatusIn(BaseModel):
+    status: Literal["paid", "shipped"]
+
+
+class DashboardOut(BaseModel):
+    orders_today: int
+    revenue_today_sen: int
+    low_stock_count: int

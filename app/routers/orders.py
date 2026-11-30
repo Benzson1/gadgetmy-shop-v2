@@ -1,12 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.auth import require_staff
 from app.db import get_db
-from app.models import Order, OrderItem, Product, StockMovement
-from app.schemas import OrderCreate, OrderOut
+from app.models import Order, OrderItem, Product, Staff, StockMovement
+from app.schemas import OrderCreate, OrderOut, StatusIn
 
 router = APIRouter(tags=["orders"])
+
+# The only allowed forward moves: new status -> the status it must come from.
+PREVIOUS_STATUS = {"paid": "pending", "shipped": "paid"}
+CANCELLABLE = ("pending", "paid")
+
+
+def _get_order_or_404(db: Session, order_id: int) -> Order:
+    order = db.get(Order, order_id)
+    if order is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
+    return order
 
 
 @router.post("/api/orders", response_model=OrderOut, status_code=status.HTTP_201_CREATED)
@@ -68,5 +82,90 @@ def create_order(body: OrderCreate, db: Session = Depends(get_db)):
         )
 
     db.commit()
+    db.refresh(order)
+    return order
+
+
+# ---------- Staff ----------
+@router.get("/api/orders", response_model=list[OrderOut])
+def list_orders(
+    status_filter: Literal["pending", "paid", "shipped", "cancelled"] | None = Query(None, alias="status"),
+    db: Session = Depends(get_db),
+    _staff: Staff = Depends(require_staff),
+):
+    stmt = select(Order).order_by(Order.created_at.desc(), Order.id.desc()).limit(200)
+    if status_filter:
+        stmt = stmt.where(Order.status == status_filter)
+    return db.scalars(stmt).all()
+
+
+@router.get("/api/orders/{order_id}", response_model=OrderOut)
+def get_order(order_id: int, db: Session = Depends(get_db), _staff: Staff = Depends(require_staff)):
+    return _get_order_or_404(db, order_id)
+
+
+@router.post("/api/orders/{order_id}/status", response_model=OrderOut)
+def change_status(
+    order_id: int,
+    body: StatusIn,
+    db: Session = Depends(get_db),
+    _staff: Staff = Depends(require_staff),
+):
+    _get_order_or_404(db, order_id)
+    required = PREVIOUS_STATUS[body.status]
+    # Conditional UPDATE: only moves if the order is still in the required status,
+    # so two staff clicking at once can't both succeed.
+    result = db.execute(
+        update(Order)
+        .where(Order.id == order_id, Order.status == required)
+        .values(status=body.status)
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Order must be '{required}' to become '{body.status}'"
+        )
+    db.commit()
+    order = db.get(Order, order_id)
+    db.refresh(order)
+    return order
+
+
+@router.post("/api/orders/{order_id}/cancel", response_model=OrderOut)
+def cancel_order(
+    order_id: int,
+    db: Session = Depends(get_db),
+    staff: Staff = Depends(require_staff),
+):
+    _get_order_or_404(db, order_id)
+    # Claim the cancellation first; a second cancel finds status='cancelled' and gets 409,
+    # so stock can never be restored twice.
+    result = db.execute(
+        update(Order)
+        .where(Order.id == order_id, Order.status.in_(CANCELLABLE))
+        .values(status="cancelled")
+    )
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only pending or paid orders can be cancelled")
+
+    items = db.scalars(select(OrderItem).where(OrderItem.order_id == order_id)).all()
+    for item in items:
+        db.execute(
+            update(Product)
+            .where(Product.id == item.product_id)
+            .values(stock=Product.stock + item.quantity)
+        )
+        db.add(
+            StockMovement(
+                product_id=item.product_id,
+                delta=item.quantity,
+                reason=f"cancel order #{order_id}",
+                staff_id=staff.id,
+                order_id=order_id,
+            )
+        )
+    db.commit()  # status change + stock restore + movements in one transaction
+    order = db.get(Order, order_id)
     db.refresh(order)
     return order
