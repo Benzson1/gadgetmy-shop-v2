@@ -8,7 +8,9 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_dir}/test.db"
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.auth import hash_password  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
+from app.models import Staff  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -33,3 +35,21 @@ def db():
 def client():
     with TestClient(app) as c:
         yield c
+
+
+STAFF_EMAIL = "staff@gadgetmy.com"
+STAFF_PASSWORD = "correct-horse-123"
+
+
+@pytest.fixture
+def staff(db):
+    s = Staff(email=STAFF_EMAIL, password_hash=hash_password(STAFF_PASSWORD))
+    db.add(s)
+    db.commit()
+    return s
+
+
+@pytest.fixture
+def auth_headers(client, staff):
+    r = client.post("/api/auth/login", json={"email": STAFF_EMAIL, "password": STAFF_PASSWORD})
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
