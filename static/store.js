@@ -3,7 +3,8 @@ const MAX_QTY = 10;
 const MAX_ITEMS = 20;
 const CART_KEY = "gadgetmy_cart";
 
-let products = []; // from GET /api/products
+let products = []; // search results shown in the grid
+let allProducts = []; // every active product: the cart must not depend on the search (#19)
 let cart = loadCart(); // { productId: quantity }
 
 function loadCart() {
@@ -28,14 +29,15 @@ function totalItems() {
 }
 
 function findProduct(id) {
-  return products.find((p) => p.id === Number(id));
+  return allProducts.find((p) => p.id === Number(id));
 }
 
 async function loadProducts() {
   const q = document.getElementById("search").value.trim();
   const msg = document.getElementById("products-msg");
   try {
-    products = await api("/api/products" + (q ? "?q=" + encodeURIComponent(q) : ""));
+    allProducts = await api("/api/products");
+    products = q ? await api("/api/products?q=" + encodeURIComponent(q)) : allProducts;
     showMessage(msg, products.length ? "" : "No products found.", "info");
   } catch (e) {
     showMessage(msg, e.message, "error");

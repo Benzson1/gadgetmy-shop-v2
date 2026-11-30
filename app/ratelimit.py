@@ -11,17 +11,33 @@ from collections import defaultdict, deque
 
 from fastapi import HTTPException, Request, status
 
-# Render sets RENDER=true. Behind its proxy, request.client.host is the proxy,
-# so we use the LAST X-Forwarded-For entry (added by the proxy, not the client).
+# Render sets RENDER=true. Render sits behind Cloudflare, and request.client.host is the proxy.
+# X-Forwarded-For is NOT safe there: Render passes the client's own value through (bypass found
+# in #19). Cloudflare always overwrites CF-Connecting-IP with the real client IP, so prefer it.
 TRUST_PROXY = bool(os.getenv("RENDER"))
 
 
 def client_ip(request: Request) -> str:
     if TRUST_PROXY:
+        cf_ip = request.headers.get("cf-connecting-ip")
+        if cf_ip:
+            return cf_ip.strip()
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
             return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
+
+
+def proxy_debug(request: Request) -> dict:
+    """What the server sees, so we can verify client_ip() on a real deployment."""
+    return {
+        "trust_proxy": TRUST_PROXY,
+        "client_host": request.client.host if request.client else None,
+        "x_forwarded_for": request.headers.get("x-forwarded-for"),
+        "cf_connecting_ip": request.headers.get("cf-connecting-ip"),
+        "true_client_ip": request.headers.get("true-client-ip"),
+        "rate_limit_key": client_ip(request),
+    }
 
 
 class RateLimiter:
@@ -37,6 +53,14 @@ class RateLimiter:
         with self._lock:
             self._hits.clear()
 
+    def _forget_idle(self, now: float) -> None:
+        # Drop IPs with no recent hits so memory doesn't grow forever (#19).
+        if len(self._hits) < 1000:
+            return
+        cutoff = now - self.window
+        for key in [k for k, hits in self._hits.items() if not hits or hits[-1] <= cutoff]:
+            del self._hits[key]
+
     def __call__(self, request: Request) -> None:
         """FastAPI dependency: raises 429 when the caller is over the limit."""
         if not self.enabled:
@@ -44,6 +68,7 @@ class RateLimiter:
         key = client_ip(request)
         now = time.monotonic()
         with self._lock:
+            self._forget_idle(now)
             hits = self._hits[key]
             while hits and hits[0] <= now - self.window:
                 hits.popleft()

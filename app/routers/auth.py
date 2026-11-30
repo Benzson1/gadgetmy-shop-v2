@@ -1,10 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app import auth
 from app.db import get_db
 from app.models import Staff
-from app.ratelimit import login_limiter
+from app.ratelimit import login_limiter, proxy_debug
 from app.schemas import LoginIn, StaffOut, TokenOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -31,3 +31,9 @@ def logout(
     db: Session = Depends(get_db),
 ):
     auth.delete_session(db, token)
+
+
+@router.get("/client-ip")
+def client_ip_debug(request: Request, _staff: Staff = Depends(auth.require_staff)):
+    """Staff-only: shows which IP the rate limiter uses (to verify proxy setup in production)."""
+    return proxy_debug(request)
