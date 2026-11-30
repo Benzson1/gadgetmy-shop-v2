@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GadgetMY — Staff</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>GadgetMY Staff</h1>
+    <a href="/">Store</a>
+    <span class="spacer"></span>
+    <span id="who" class="muted"></span>
+    <button id="logout-btn" class="hidden">Logout</button>
+  </header>
+  <main>
+    <div id="msg"></div>
+
+    <section id="login-view" class="card narrow hidden">
+      <h2>Staff login</h2>
+      <form id="login-form">
+        <div class="row"><input id="login-email" type="email" placeholder="Email" required aria-label="Email"></div>
+        <div class="row"><input id="login-password" type="password" placeholder="Password" required aria-label="Password"></div>
+        <button class="primary" type="submit">Login</button>
+      </form>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <nav class="tabs">
+        <button data-tab="dashboard" class="active">Dashboard</button>
+        <button data-tab="products">Products</button>
+        <button data-tab="orders">Orders</button>
+      </nav>
+
+      <div id="tab-dashboard">
+        <div class="stats">
+          <div class="card stat"><div class="muted">Orders today</div><div id="stat-orders" class="value">-</div></div>
+          <div class="card stat"><div class="muted">Revenue today</div><div id="stat-revenue" class="value">-</div></div>
+          <div class="card stat"><div class="muted">Low-stock products</div><div id="stat-low" class="value">-</div></div>
+        </div>
+      </div>
+
+      <div id="tab-products" class="hidden">
+        <div class="card">
+          <h3>New product</h3>
+          <form id="create-form" class="inline">
+            <label>SKU <input name="sku" required></label>
+            <label>Name <input name="name" required></label>
+            <label>Price (RM) <input name="price" required placeholder="1299.00"></label>
+            <label>Stock <input name="stock" type="number" min="0" value="0" required></label>
+            <label>Low-stock at <input name="threshold" type="number" min="0" value="5" required></label>
+            <button class="primary" type="submit">Create</button>
+          </form>
+        </div>
+        <div class="row">
+          <input id="product-search" type="search" placeholder="Search name or SKU..." aria-label="Search products">
+        </div>
+        <table>
+          <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th>Low-stock at</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="product-rows"></tbody>
+        </table>
+        <div id="history" class="card hidden"></div>
+      </div>
+
+      <div id="tab-orders" class="hidden">
+        <div class="row">
+          <select id="order-filter" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option value="pending">pending</option>
+            <option value="paid">paid</option>
+            <option value="shipped">shipped</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+        </div>
+        <table>
+          <thead><tr><th>#</th><th>Date</th><th>Email</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="order-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>
