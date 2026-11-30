@@ -30,10 +30,11 @@
 ### 状态码约定
 | 码 | 用在 |
 |---|---|
-| 400 | 请求格式对，但业务上不合理（例：购物车同一产品重复、买已下架产品、调整数量为 0） |
+| 400 | 请求格式对，但业务上不合理（例：购物车同一产品重复、调整数量为 0） |
 | 401 | 没登入 / token 无效 / 帐密错误 |
 | 404 | 资源不存在 |
-| 409 | 与目前状态冲突（库存不足、非法状态转换、调整后库存会 < 0、SKU 重复） |
+| 409 | 与目前状态冲突（库存不足、非法状态转换、调整后库存会 < 0、SKU 重复、买已下架产品） |
+| 429 | 请求太频繁（登入、下单按 IP 限流；issue #15） |
 | 422 | 输入验证失败（Pydantic：价格 ≤ 0、数量超范围、email 无效、总件数 > 20、原因空白） |
 
 ## 4. 技术
@@ -84,13 +85,13 @@
 - [x] Issue #2 员工登入（已 merge）
 - [x] Issue #3 产品管理（已 merge）
 - [x] Issue #4 库存调整 + 变动纪录（已 merge）
-- [x] Issue #5 结账（不超卖）（PR #12，待 merge）
-- [x] Issue #6 订单状态 + 取消 + 仪表板（PR #13，待 merge）
-- [x] Issue #7 前端页面 + 部署准备（PR #14，待 merge）
-- [ ] 部署 Render
-- [ ] Debug 训练 1 前端 / 2 后端 / 3 数据库 / 4 服务器
+- [x] Issue #5 结账（不超卖）（已 merge）
+- [x] Issue #6 订单状态 + 取消 + 仪表板（已 merge）
+- [x] Issue #7 前端页面 + 部署准备（已 merge）
+- [x] 部署 Render：https://gadgetmy-shop.onrender.com（smoke 33/33 PASS；员工 admin@gadgetmy.com，密码只在用户手上）
+- [ ] Debug 训练 1 前端 / 2 后端 / 3 数据库 / 4 服务器（用户要求：明天 2026-12-02 做，面试前）
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
 已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后；docs/RULES.md 的 H1–H6 用户接受预设。
-下一步：批次 #5–#7 已开 PR，等用户照顺序 merge（#12→#13→#14）+ 做安全审查（新 session）；之后部署 Render（照 docs/DEPLOY.md 一步步带）。
+下一步：PR「docs」和 PR「security hardening #15」等用户 merge；merge 后 Claude 验证线上限流。之后明天做 Debug 训练（第 1 轮前端开始）。
 自动检查：`scripts/smoke.py`（需要 BASE_URL、STAFF_EMAIL、STAFF_PASSWORD 环境变量）。
