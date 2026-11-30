@@ -31,7 +31,10 @@ def verify_password(password: str, password_hash: str) -> bool:
     pw = password.encode()
     if len(pw) > BCRYPT_MAX_BYTES:
         return False
-    return bcrypt.checkpw(pw, password_hash.encode())
+    try:
+        return bcrypt.checkpw(pw, password_hash.encode())
+    except ValueError:  # malformed hash in DB -> treat as failed login, not a 500
+        return False
 
 
 def _hash_token(token: str) -> str:

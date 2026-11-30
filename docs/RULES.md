@@ -114,3 +114,14 @@
 | H4 | 已下架的产品还能调整库存吗？ | 可以 | |
 | H5 | 员工登入多久过期？ | 8 小时 | |
 | H6 | 顾客能查自己的订单吗？ | 不在范围内 | |
+
+## I. 安全加固（#15，来自安全审查）
+| # | 规则 | 输入 | 预期 | 测试 | 状态 |
+|---|---|---|---|---|---|
+| I1 | 登入限流 | 同 IP 1 分钟内第 6 次 | 429 + `Retry-After` | `test_login_rate_limited` | ✅ |
+| I2 | 下单限流（防囤货） | 同 IP 1 分钟内第 11 单 | 429 | `test_order_rate_limited` | ✅ |
+| I3 | 限流按 IP 分开 | IP A 满了 | IP B 不受影响 | `test_limits_are_per_ip` | ✅ |
+| I4 | 伪造 X-Forwarded-For 无效 | 前面塞假 IP | 用 Render 加的最后一个 | `test_proxy_ip_uses_last_forwarded_entry` | ✅ |
+| I5 | 不泄漏已下架产品名 | 买已下架产品 | 409，只回 id | `test_inactive_product_error_hides_name` | ✅ |
+| I6 | hash 坏掉不回 500 | DB 里 hash 格式错 | 401 | `test_malformed_hash_is_401_not_500` | ✅ |
+| I7 | 允许 HEAD | `HEAD /`、`/admin`、`/health` | 200 | `test_head_allowed` | ✅ |

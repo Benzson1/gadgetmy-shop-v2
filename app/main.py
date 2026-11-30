@@ -38,16 +38,17 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-@app.get("/health")
+# HEAD allowed too: Render and uptime monitors probe with HEAD (was 405 in logs).
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok"}
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def store_page():
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.get("/admin", include_in_schema=False)
+@app.api_route("/admin", methods=["GET", "HEAD"], include_in_schema=False)
 def admin_page():
     return FileResponse(STATIC_DIR / "admin.html")

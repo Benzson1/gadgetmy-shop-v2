@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.auth import hash_password  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.models import Staff  # noqa: E402
+from app.ratelimit import ALL_LIMITERS  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -21,6 +22,18 @@ def fresh_db():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield
+
+
+@pytest.fixture(autouse=True)
+def no_rate_limits():
+    """Tests share one IP ("testclient"), so limits are off unless a test turns them on."""
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
+        limiter.enabled = False
+    yield
+    for limiter in ALL_LIMITERS:
+        limiter.reset()
+        limiter.enabled = True
 
 
 @pytest.fixture
