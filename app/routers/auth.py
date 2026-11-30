@@ -1,0 +1,32 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app import auth
+from app.db import get_db
+from app.models import Staff
+from app.schemas import LoginIn, StaffOut, TokenOut
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+
+@router.post("/login", response_model=TokenOut)
+def login(body: LoginIn, db: Session = Depends(get_db)):
+    staff = auth.authenticate(db, body.email, body.password)
+    if staff is None:
+        # Same message for unknown email and wrong password.
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
+    return TokenOut(access_token=auth.create_session(db, staff))
+
+
+@router.get("/me", response_model=StaffOut)
+def me(staff: Staff = Depends(auth.require_staff)):
+    return StaffOut(id=staff.id, email=staff.email)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    _staff: Staff = Depends(auth.require_staff),
+    token: str = Depends(auth.get_token),
+    db: Session = Depends(get_db),
+):
+    auth.delete_session(db, token)

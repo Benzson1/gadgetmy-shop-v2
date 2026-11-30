@@ -55,13 +55,14 @@
 - 每条业务规则至少一个测试；测试用独立的 SQLite（不碰开发 DB）。
 
 ## 6. 每张 ticket 的 Workflow
-1. `git checkout main && git pull` → `git checkout -b issue-<n>-<short-name>`
-2. Claude 先给「计划 + 规则测试表」→ **停下等用户说 OK**
+**批次做法（用户要求）：一次连做 3 个 ticket（#2–4、#5–7），做完才叫用户检查和 merge。**
+1. 批次第一张从 `main` 开分支；后面的从上一张分支开（叠加分支），例：`issue-3-products` 从 `issue-2-auth` 开
+2. 计划 + 规则测试表已写在每个 GitHub issue 里，批次中不用每张停下等 OK
 3. 写代码 + 测试 → `pytest` 全过
-4. `git commit` → `git push -u origin <branch>` → `gh pr create`（body 写 `Closes #<n>`）
-5. **merge 由用户自己在 GitHub 网页做**，Claude 不 merge
-6. Claude 给：手动检查步骤（/docs 填什么、应该看到什么、浏览器怎么点）+「需求 → 文件 → 测试」表 + 一句面试英文
-7. 在其中一个 issue 后，让用户开新 session 做安全审查
+4. `git commit` → `git push -u origin <branch>` → `gh pr create --base main`（body 写 `Closes #<n>`）
+5. **merge 由用户在 GitHub 网页做**，Claude 不 merge；要照顺序 merge（#2 → #3 → #4），用 **Create a merge commit**
+6. Claude 先跑自动检查：`pytest` + `scripts/smoke.py`（真的启动服务打 API），再给用户：简短手动检查步骤 +「需求 → 文件 → 测试」表 + 每张 ticket 一句面试英文
+7. #5 做完后，让用户开新 session 做安全审查
 
 ## 7. 教法
 - **回复要简单简短，不要太长太复杂**（用户明确要求）。
@@ -79,7 +80,7 @@
 
 ## 9. 目前进度
 - [x] 第 1 步：venv、git、GitHub repo、CLAUDE.md、7 个 issue
-- [x] Issue #1 项目骨架 + DB + CI（PR 已开，待 merge）
+- [x] Issue #1 项目骨架 + DB + CI（已 merge）
 - [ ] Issue #2 员工登入
 - [ ] Issue #3 产品管理
 - [ ] Issue #4 库存调整 + 变动纪录
@@ -91,4 +92,4 @@
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
 已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后。
-下一步：Issue #1 已开 PR，等用户 merge + 回报手动检查；之后开始 Issue #2（先给计划，等 OK）。
+下一步：正在做批次 #2–#4（叠加分支）。
