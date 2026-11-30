@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
 
 # ---------- Auth ----------
@@ -74,3 +74,42 @@ class MovementOut(BaseModel):
     staff_email: str | None
     order_id: int | None
     created_at: datetime
+
+
+# ---------- Orders ----------
+MAX_ITEMS_PER_ORDER = 20
+
+
+class OrderItemIn(BaseModel):
+    product_id: Annotated[int, Field(strict=True, gt=0)]
+    quantity: Annotated[int, Field(strict=True, ge=1, le=10)]
+
+
+class OrderCreate(BaseModel):
+    # Extra fields (e.g. a client-sent "price") are ignored: price always comes from the DB.
+    email: EmailStr
+    items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=MAX_ITEMS_PER_ORDER)]
+
+    @model_validator(mode="after")
+    def max_total_quantity(self):
+        if sum(i.quantity for i in self.items) > MAX_ITEMS_PER_ORDER:
+            raise ValueError(f"An order can contain at most {MAX_ITEMS_PER_ORDER} items")
+        return self
+
+
+class OrderItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    product_id: int
+    product_name: str
+    quantity: int
+    unit_price_sen: int
+
+
+class OrderOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    email: str
+    status: str
+    total_sen: int
+    created_at: datetime
+    items: list[OrderItemOut]

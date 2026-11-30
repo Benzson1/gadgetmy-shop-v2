@@ -61,7 +61,7 @@
 3. 写代码 + 测试 → `pytest` 全过
 4. `git commit` → `git push -u origin <branch>` → `gh pr create --base main`（body 写 `Closes #<n>`）
 5. **merge 由用户在 GitHub 网页做**，Claude 不 merge；要照顺序 merge（#2 → #3 → #4），用 **Create a merge commit**
-6. Claude 先跑自动检查：`pytest` + `scripts/smoke.py`（真的启动服务打 API），再给用户：简短手动检查步骤 +「需求 → 文件 → 测试」表 + 每张 ticket 一句面试英文
+6. Claude 负责自动检查：`pytest` + `scripts/smoke.py`（真的启动服务打 API）。手动检查只给 1–2 个重点、标明「选做」（用户要求；目的只是面试 demo）。再给「需求 → 文件 → 测试」表 + 每张 ticket 一句面试英文
 7. #5 做完后，让用户开新 session 做安全审查
 
 ## 7. 教法
@@ -81,9 +81,9 @@
 ## 9. 目前进度
 - [x] 第 1 步：venv、git、GitHub repo、CLAUDE.md、7 个 issue
 - [x] Issue #1 项目骨架 + DB + CI（已 merge）
-- [x] Issue #2 员工登入（PR #9，待 merge）
-- [x] Issue #3 产品管理（PR #10，待 merge）
-- [x] Issue #4 库存调整 + 变动纪录（PR #11，待 merge）
+- [x] Issue #2 员工登入（已 merge）
+- [x] Issue #3 产品管理（已 merge）
+- [x] Issue #4 库存调整 + 变动纪录（已 merge）
 - [ ] Issue #5 结账（不超卖）
 - [ ] Issue #6 订单状态 + 取消 + 仪表板
 - [ ] Issue #7 前端页面 + 部署准备
@@ -91,6 +91,6 @@
 - [ ] Debug 训练 1 前端 / 2 后端 / 3 数据库 / 4 服务器
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
-已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后。
-下一步：批次 #2–#4 已开 PR，等用户照顺序 merge（#9→#10→#11）+ 回报检查；之后做批次 #5–#7。
+已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后；docs/RULES.md 的 H1–H6 用户接受预设。
+下一步：等用户说「继续」，开始批次 #5–#7（从 main 开 issue-5-checkout）。
 自动检查：`scripts/smoke.py`（需要 BASE_URL、STAFF_EMAIL、STAFF_PASSWORD 环境变量）。

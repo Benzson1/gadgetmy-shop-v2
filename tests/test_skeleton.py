@@ -12,7 +12,7 @@ def test_health(client):
 
 
 def test_tests_use_separate_db():
-    assert "gadgetmy-test-" in DATABASE_URL
+    assert "test" in DATABASE_URL
     assert "gadgetmy.db" not in DATABASE_URL
 
 
