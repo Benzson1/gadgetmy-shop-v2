@@ -93,5 +93,5 @@
 - 安全审查要在哪个 issue 做：Issue #5（结账）做完后
 
 已确认：每单 20 件 = 数量加总；400/409/422 约定如上；安全审查在 #5 后；docs/RULES.md 的 H1–H6 用户接受预设。
-下一步：PR「docs」和 PR「security hardening #15」等用户 merge；merge 后 Claude 验证线上限流。之后明天做 Debug 训练（第 1 轮前端开始）。
+下一步：PR「fix post-deploy bugs #19」等用户 merge；merge 后 Claude 用 /api/auth/client-ip + 伪造 header 测线上限流。明天做 Debug 训练（第 1 轮前端开始）。
 自动检查：`scripts/smoke.py`（需要 BASE_URL、STAFF_EMAIL、STAFF_PASSWORD 环境变量）。

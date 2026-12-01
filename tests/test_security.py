@@ -89,3 +89,49 @@ def test_malformed_hash_is_401_not_500(client, db, staff):
 @pytest.mark.parametrize("path", ["/", "/admin", "/health"])
 def test_head_allowed(client, path):
     assert client.head(path).status_code == 200
+
+
+# ---------- #19: rate-limit bypass on Render ----------
+def test_cloudflare_ip_preferred_over_spoofable_xff(monkeypatch):
+    """Render passes the client's X-Forwarded-For through, so a spoofed value must not win."""
+    monkeypatch.setattr(ratelimit, "TRUST_PROXY", True)
+
+    class Req:
+        client = type("C", (), {"host": "10.0.0.1"})()
+        headers = {"x-forwarded-for": "6.6.6.6, 1.2.3.4", "cf-connecting-ip": "203.0.113.9"}
+
+    assert ratelimit.client_ip(Req()) == "203.0.113.9"
+
+
+def test_spoofed_xff_cannot_bypass_login_limit(client, staff, limits_on, monkeypatch):
+    monkeypatch.setattr(ratelimit, "TRUST_PROXY", True)
+    codes = []
+    for i in range(6):
+        headers = {"X-Forwarded-For": f"6.6.6.{i}", "CF-Connecting-IP": "203.0.113.9"}
+        r = client.post(
+            "/api/auth/login", json={"email": STAFF_EMAIL, "password": "wrong"}, headers=headers
+        )
+        codes.append(r.status_code)
+    assert codes == [401] * 5 + [429]
+
+
+def test_limiter_forgets_idle_ips(limits_on):
+    class Req:
+        def __init__(self, ip):
+            self.client = type("C", (), {"host": ip})()
+            self.headers = {}
+
+    for n in range(1200):
+        login_limiter(Req(f"10.0.{n // 256}.{n % 256}"))
+    login_limiter.window = 0  # everything is now "old"
+    try:
+        login_limiter(Req("9.9.9.9"))
+        assert len(login_limiter._hits) <= 2
+    finally:
+        login_limiter.window = 60
+
+
+def test_client_ip_debug_is_staff_only(client, auth_headers):
+    assert client.get("/api/auth/client-ip").status_code == 401
+    r = client.get("/api/auth/client-ip", headers=auth_headers)
+    assert r.status_code == 200 and "rate_limit_key" in r.json()

@@ -17,6 +17,12 @@ function parseRMToSen(text) {
   return Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0"));
 }
 
+// "5" / "-2" -> integer; "1.5", "abc", "" -> null (parseInt would silently give 1 / NaN).
+function parseWholeNumber(text) {
+  const s = String(text).trim();
+  return /^-?\d+$/.test(s) ? Number(s) : null;
+}
+
 function formatDate(iso) {
   return new Date(iso).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur" });
 }

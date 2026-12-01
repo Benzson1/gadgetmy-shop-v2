@@ -125,3 +125,6 @@
 | I5 | 不泄漏已下架产品名 | 买已下架产品 | 409，只回 id | `test_inactive_product_error_hides_name` | ✅ |
 | I6 | hash 坏掉不回 500 | DB 里 hash 格式错 | 401 | `test_malformed_hash_is_401_not_500` | ✅ |
 | I7 | 允许 HEAD | `HEAD /`、`/admin`、`/health` | 200 | `test_head_allowed` | ✅ |
+| I8 | Render 上伪造 header 绕不过限流（#19） | 每次换假 `X-Forwarded-For` | 第 6 次仍 429（用 `CF-Connecting-IP`） | `test_spoofed_xff_cannot_bypass_login_limit` | ✅ |
+| I9 | 搜索时购物车总额正确（#19） | 购物车有 A，搜索 B | A 仍正常显示和计价 | Edge 手动 / 代码 | ✅ |
+| I10 | 后台数字输入检查（#19） | 门槛 `abc`、调整 `1.5` | 显示错误，不送出 | Edge 跑 `parseWholeNumber` | ✅ |

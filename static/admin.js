@@ -128,6 +128,12 @@ $("create-form").addEventListener("submit", async (e) => {
     showMessage(msg, "Price must be a positive amount like 1299.00", "error");
     return;
   }
+  const stock = parseWholeNumber(f.stock.value);
+  const threshold = parseWholeNumber(f.threshold.value);
+  if (stock === null || stock < 0 || threshold === null || threshold < 0) {
+    showMessage(msg, "Stock and low-stock threshold must be whole numbers ≥ 0", "error");
+    return;
+  }
   try {
     const p = await staffApi("/api/products", {
       method: "POST",
@@ -135,8 +141,8 @@ $("create-form").addEventListener("submit", async (e) => {
         sku: f.sku.value,
         name: f.name.value,
         price_sen: price,
-        stock: parseInt(f.stock.value, 10),
-        low_stock_threshold: parseInt(f.threshold.value, 10),
+        stock,
+        low_stock_threshold: threshold,
       },
     });
     e.target.reset();
@@ -154,12 +160,16 @@ async function editProduct(p) {
   if (priceText === null) return;
   const price = parseRMToSen(priceText);
   if (price === null || price <= 0) return showMessage(msg, "Invalid price", "error");
-  const threshold = prompt("Low-stock threshold", p.low_stock_threshold);
-  if (threshold === null) return;
+  const thresholdText = prompt("Low-stock threshold", p.low_stock_threshold);
+  if (thresholdText === null) return;
+  const threshold = parseWholeNumber(thresholdText);
+  if (threshold === null || threshold < 0) {
+    return showMessage(msg, "Threshold must be a whole number ≥ 0", "error");
+  }
   try {
     await staffApi("/api/products/" + p.id, {
       method: "PATCH",
-      body: { name, price_sen: price, low_stock_threshold: parseInt(threshold, 10) },
+      body: { name, price_sen: price, low_stock_threshold: threshold },
     });
     showMessage(msg, "Saved " + name, "ok");
     await loadProducts();
@@ -171,12 +181,16 @@ async function editProduct(p) {
 async function adjustStock(p) {
   const deltaText = prompt("Change stock of " + p.name + " by (e.g. 5 or -2). Current: " + p.stock);
   if (deltaText === null) return;
+  const delta = parseWholeNumber(deltaText);
+  if (delta === null || delta === 0) {
+    return showMessage(msg, "Change must be a whole number like 5 or -2", "error");
+  }
   const reason = prompt("Reason (required)");
   if (reason === null) return;
   try {
     const r = await staffApi("/api/products/" + p.id + "/adjust", {
       method: "POST",
-      body: { delta: parseInt(deltaText, 10), reason },
+      body: { delta, reason },
     });
     showMessage(msg, p.name + " stock is now " + r.stock, "ok");
     await loadProducts();
